@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — Healthcare Dashboard</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="charts.html" class="nav-link">All Charts</a>
+    <a href="map.html" class="nav-link">Hospital Map</a>
+    <a href="insights.html" class="nav-link">ML Insights</a>
+    <a href="data.html" class="nav-link">Data Dictionary</a>
+    <a href="about.html" class="nav-link active">About</a>
+  </nav>
+
+  <header class="dashboard-header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1>About</h1>
+        <p class="subtitle">Project overview and requirements coverage</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <section class="insights-section">
+      <div class="insights-card">
+        <h3>Overview</h3>
+        <div class="insights-content">
+          <div class="insight-item">
+            <h4>Scope</h4>
+            <p>An interactive, multi-chart dashboard built with D3.js and ArcGIS JavaScript API for geospatial visualization. Data preparation includes type conversions, derived features, and basic cleaning.</p>
+          </div>
+          <div class="insight-item">
+            <h4>Visualizations</h4>
+            <ul>
+              <li>Distribution of Test Results (donut)</li>
+              <li>Medical Conditions vs Test Results (stacked bars)</li>
+              <li>Billing Amount Analysis (box plot)</li>
+              <li>Patient Demographics (age, gender, admissions)</li>
+              <li>Insurance Provider Revenue (bars)</li>
+              <li>Admissions Over Time (line)</li>
+              <li>ArcGIS hospital map with popups and filtering</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Analytical Perspective</h4>
+            <p>Treats Test Results as a multi-class classification task. Estimates feature importance via information gain; proposes Random Forest / XGBoost as candidate models.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

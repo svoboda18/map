@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Map — Healthcare Dashboard</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .map-page-container {
+      height: calc(100vh - 180px);
+      min-height: 500px;
+    }
+    .map-info-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .map-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .map-stat-value {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .map-stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="charts.html" class="nav-link">All Charts</a>
+    <a href="map.html" class="nav-link active">Hospital Map</a>
+    <a href="insights.html" class="nav-link">ML Insights</a>
+    <a href="data.html" class="nav-link">Data Dictionary</a>
+    <a href="about.html" class="nav-link">About</a>
+  </nav>
+
+  <header class="dashboard-header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1>Hospital Map</h1>
+        <p class="subtitle">Geographic distribution and performance by location</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="map-legend">
+        <span class="legend-item"><span class="dot normal"></span>Mostly Normal</span>
+        <span class="legend-item"><span class="dot abnormal"></span>Mostly Abnormal</span>
+        <span class="legend-item"><span class="dot inconclusive"></span>Mostly Inconclusive</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <!-- Map Statistics -->
+    <div class="map-info-panel">
+      <div class="map-stat">
+        <div class="map-stat-value" id="hospitalCount">0</div>
+        <div class="map-stat-label">Total Hospitals</div>
+      </div>
+      <div class="map-stat">
+        <div class="map-stat-value" id="patientCount">0</div>
+        <div class="map-stat-label">Total Patients</div>
+      </div>
+      <div class="map-stat">
+        <div class="map-stat-value" id="avgBillingMap">$0</div>
+        <div class="map-stat-label">Avg Billing</div>
+      </div>
+      <div class="map-stat">
+        <div class="map-stat-value" id="topHospital">-</div>
+        <div class="map-stat-label">Busiest Hospital</div>
+      </div>
+    </div>
+
+    <!-- Full Page Map -->
+    <div class="chart-card">
+      <div class="chart-container map-page-container" id="mapContainer"></div>
+    </div>
+  </main>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loader"></div>
+    <p>Loading map...</p>
+  </div>
+
+  <script src="js/d3.min.js"></script>
+  <script src="https://js.arcgis.com/4.28/"></script>
+  <script src="js/dataProcessor.js"></script>
+  <script src="js/map.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const dp = new DataProcessor();
+      try {
+        const data = await dp.loadCSV('data/healthcare_dataset_trunc.csv');
+        
+        // Update statistics
+        const hospitals = [...new Set(data.map(d => d.hospital))];
+        document.getElementById('hospitalCount').textContent = hospitals.length;
+        document.getElementById('patientCount').textContent = data.length.toLocaleString();
+        
+        const avgBilling = d3.mean(data, d => d.billingAmount);
+        document.getElementById('avgBillingMap').textContent = '$' + avgBilling.toLocaleString(undefined, {maximumFractionDigits: 0});
+        
+        // Find busiest hospital
+        const hospitalCounts = d3.rollup(data, v => v.length, d => d.hospital);
+        const busiest = Array.from(hospitalCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById('topHospital').textContent = busiest ? busiest[0].substring(0, 15) + '...' : '-';
+        
+        // Initialize map
+        const map = new HospitalMap('mapContainer', data);
+        await map.init();
+        
+      } catch (e) {
+        console.error('Failed to load map:', e);
+      } finally {
+        document.getElementById('loadingOverlay').style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

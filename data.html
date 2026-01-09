@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Dictionary — Healthcare Dashboard</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="charts.html" class="nav-link">All Charts</a>
+    <a href="map.html" class="nav-link">Hospital Map</a>
+    <a href="insights.html" class="nav-link">ML Insights</a>
+    <a href="data.html" class="nav-link active">Data Dictionary</a>
+    <a href="about.html" class="nav-link">About</a>
+  </nav>
+
+  <header class="dashboard-header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1>Data Dictionary</h1>
+        <p class="subtitle">Fields and derived features</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <section class="insights-section">
+      <div class="insights-card">
+        <h3>Dataset Fields</h3>
+        <div class="insights-content">
+          <div class="insight-item">
+            <h4>Target Variable</h4>
+            <p>Test Results ∈ { Normal, Abnormal, Inconclusive }</p>
+          </div>
+          <div class="insight-item">
+            <h4>Patient Info</h4>
+            <ul>
+              <li>Name: string</li>
+              <li>Age: number</li>
+              <li>Age Group: derived (0–18, 19–40, 41–65, 65+)</li>
+              <li>Gender: categorical (Male, Female, Unknown)</li>
+              <li>Blood Type: categorical (A, B, AB, O, Unknown)</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Medical Info</h4>
+            <ul>
+              <li>Medical Condition: categorical</li>
+              <li>Medication: categorical</li>
+              <li>Test Results: categorical (target)</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Administrative Info</h4>
+            <ul>
+              <li>Hospital: categorical</li>
+              <li>Doctor: categorical</li>
+              <li>Admission Type: categorical (Emergency, Elective, Urgent, Unknown)</li>
+              <li>Insurance Provider: categorical</li>
+              <li>Room Number: number</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Financial Info</h4>
+            <ul>
+              <li>Billing Amount: number (refunds negative)</li>
+              <li>Billing Category: derived (Low, Medium, High, Very High, Refund)</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Temporal Info</h4>
+            <ul>
+              <li>Date of Admission: date (YYYY-MM-DD)</li>
+              <li>Discharge Date: date (YYYY-MM-DD)</li>
+              <li>Length of Stay: derived (days)</li>
+              <li>Year / Month / Quarter: derived</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

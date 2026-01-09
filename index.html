@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Analytics Dashboard</title>
+    
+    <!-- ArcGIS CSS -->
+    <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <a href="index.html" class="nav-link active">Dashboard</a>
+        <a href="charts.html" class="nav-link">All Charts</a>
+        <a href="map.html" class="nav-link">Hospital Map</a>
+        <a href="insights.html" class="nav-link">ML Insights</a>
+        <a href="data.html" class="nav-link">Data Dictionary</a>
+        <a href="about.html" class="nav-link">About</a>
+    </nav>
+
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <div class="header-title">
+                <h1>Healthcare Analytics Dashboard</h1>
+                <p class="subtitle">Interactive Visual Analytics — Classification Target: Test Results ∈ {Normal, Abnormal, Inconclusive}</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <!-- Global Search -->
+            <div class="search-container">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input type="text" id="globalSearch" class="search-input" placeholder="Search patients, hospitals, conditions...">
+            </div>
+            <div class="filter-group">
+                <label for="yearFilter">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    Year:
+                </label>
+                <select id="yearFilter">
+                    <option value="all">All Years</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="conditionFilter">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                    Condition:
+                </label>
+                <select id="conditionFilter">
+                    <option value="all">All Conditions</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="hospitalFilter">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;">
+                        <path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/>
+                    </svg>
+                    Hospital:
+                </label>
+                <select id="hospitalFilter">
+                    <option value="all">All Hospitals</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="testResultFilter">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;">
+                        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                    Result:
+                </label>
+                <select id="testResultFilter">
+                    <option value="all">All Results</option>
+                </select>
+            </div>
+            <button id="resetFilters" class="btn-reset" title="Reset all filters">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:3px;">
+                    <polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                </svg>
+                Reset
+            </button>
+        </div>
+    </header>
+
+    <!-- Filter Status -->
+    <div id="filterStatus" class="filter-status" style="display:none;"></div>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+        <!-- KPI Cards Row -->
+        <section class="kpi-section">
+            <div class="kpi-card">
+                <div class="kpi-icon patients">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="totalPatients">0</span>
+                    <span class="kpi-label">Total Records</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon unique">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="uniquePatients">0</span>
+                    <span class="kpi-label">Unique Patients</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon stay">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="avgStay">0</span>
+                    <span class="kpi-label">Avg Length of Stay</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon billing">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"/>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="totalRevenue">$0</span>
+                    <span class="kpi-label">Total Revenue</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon avg-cost">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="avgBilling">$0</span>
+                    <span class="kpi-label">Avg Billing</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon hospitals">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 21h18"/>
+                        <path d="M5 21V7l8-4v18"/>
+                        <path d="M19 21V11l-6-4"/>
+                        <path d="M9 9v.01"/>
+                        <path d="M9 12v.01"/>
+                        <path d="M9 15v.01"/>
+                        <path d="M9 18v.01"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="totalHospitals">0</span>
+                    <span class="kpi-label">Hospitals</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon normal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="normalRate">0%</span>
+                    <span class="kpi-label">Normal Rate</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon abnormal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-value" id="abnormalRate">0%</span>
+                    <span class="kpi-label">Abnormal Rate</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="charts-section">
+            <!-- Row 1: Test Results and Conditions -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Distribution of Test Results</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="testResults" data-type="pie">Pie</button>
+                            <button class="chart-btn" data-chart="testResults" data-type="bar">Bar</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="testResultsChart"></div>
+                    <div class="chart-legend" id="testResultsLegend"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Medical Conditions vs Test Results</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="conditions" data-type="stacked">Stacked</button>
+                            <button class="chart-btn" data-chart="conditions" data-type="grouped">Grouped</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="conditionsChart"></div>
+                </div>
+            </div>
+
+            <!-- Row 2: Billing and Demographics -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Billing Amount Analysis</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="billing" data-type="histogram">Distribution</button>
+                            <button class="chart-btn" data-chart="billing" data-type="box">By Condition</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="billingChart"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Patient Demographics</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="demographics" data-type="age">Age Groups</button>
+                            <button class="chart-btn" data-chart="demographics" data-type="gender">Gender</button>
+                            <button class="chart-btn" data-chart="demographics" data-type="blood">Blood Type</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="demographicsChart"></div>
+                </div>
+            </div>
+
+            <!-- Row 3: Map and Additional Analysis -->
+            <div class="chart-row">
+                <div class="chart-card large">
+                    <div class="chart-header">
+                        <h3>Hospital Locations & Performance</h3>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="dot normal"></span>Mostly Normal</span>
+                            <span class="legend-item"><span class="dot abnormal"></span>Mostly Abnormal</span>
+                            <span class="legend-item"><span class="dot inconclusive"></span>Mostly Inconclusive</span>
+                        </div>
+                    </div>
+                    <div class="chart-container map-container" id="mapContainer"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Insurance Provider Analysis</h3>
+                    </div>
+                    <div class="chart-container" id="insuranceChart"></div>
+                </div>
+            </div>
+
+            <!-- Row 4: Blood Type & Medication -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Blood Type Distribution</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="bloodType" data-type="pie">Pie</button>
+                            <button class="chart-btn" data-chart="bloodType" data-type="bar">Bar</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="bloodTypeChart"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Medication Analysis</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="medication" data-type="bar">By Count</button>
+                            <button class="chart-btn" data-chart="medication" data-type="result">By Test Result</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="medicationChart"></div>
+                </div>
+            </div>
+
+            <!-- Row 5: Length of Stay & Admission Type -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Length of Stay Analysis</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="los" data-type="histogram">Distribution</button>
+                            <button class="chart-btn" data-chart="los" data-type="box">By Condition</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="losChart"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Admission Type Analysis</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="admission" data-type="pie">Distribution</button>
+                            <button class="chart-btn" data-chart="admission" data-type="stacked">By Test Result</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="admissionChart"></div>
+                </div>
+            </div>
+
+            <!-- Row 6: Temporal Analysis -->
+            <div class="chart-row">
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3>Admission Trends Over Time</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart="temporal" data-type="line">Line</button>
+                            <button class="chart-btn" data-chart="temporal" data-type="area">Area</button>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="temporalChart"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analytical Insights Panel -->
+        <section class="insights-section">
+            <div class="insights-grid">
+                <div class="insights-card">
+                    <h3>🎯 ML Classification Insights</h3>
+                    <div class="insights-content">
+                        <div class="insight-item">
+                            <h4>Target Variable</h4>
+                            <p><strong>Test Results</strong> — Classification of medical test outcomes</p>
+                            <div class="target-classes">
+                                <span class="class-badge normal">Normal</span>
+                                <span class="class-badge abnormal">Abnormal</span>
+                                <span class="class-badge inconclusive">Inconclusive</span>
+                            </div>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Key Predictive Features</h4>
+                            <ul id="keyFeatures">
+                                <li>Loading...</li>
+                            </ul>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Feature Importance (Estimated)</h4>
+                            <div id="featureImportanceChart"></div>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Recommended Models</h4>
+                            <div id="recommendedModel">Loading analysis...</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insights-card">
+                    <h3>⚠️ Data Limitations & Biases</h3>
+                    <div class="insights-content">
+                        <div class="insight-item">
+                            <h4>Dataset Characteristics</h4>
+                            <ul id="datasetCharacteristics">
+                                <li>Loading data statistics...</li>
+                            </ul>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Potential Biases</h4>
+                            <ul class="bias-list">
+                                <li><span class="bias-icon">🔄</span> <strong>Selection Bias:</strong> Data may over-represent certain hospital types or regions</li>
+                                <li><span class="bias-icon">📊</span> <strong>Class Imbalance:</strong> Test result categories may have unequal distribution</li>
+                                <li><span class="bias-icon">🏥</span> <strong>Hospital Variation:</strong> Different hospitals may have varying diagnostic thresholds</li>
+                                <li><span class="bias-icon">📅</span> <strong>Temporal Bias:</strong> Seasonal or yearly trends may affect test patterns</li>
+                            </ul>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Data Quality Notes</h4>
+                            <ul class="quality-notes">
+                                <li>Missing values handled via imputation</li>
+                                <li>Synthetic hospital coordinates for visualization</li>
+                                <li>Billing amounts may not reflect actual patient costs</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insights-card">
+                    <h3>📈 Statistical Summary</h3>
+                    <div class="insights-content">
+                        <div class="insight-item">
+                            <h4>Numerical Features</h4>
+                            <div id="numericalStats" class="stats-table">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Feature</th>
+                                            <th>Mean</th>
+                                            <th>Std</th>
+                                            <th>Min</th>
+                                            <th>Max</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="numericalStatsBody">
+                                        <tr><td colspan="5">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="insight-item">
+                            <h4>Categorical Features</h4>
+                            <div id="categoricalStats">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Tooltip -->
+    <div id="tooltip" class="tooltip"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loader"></div>
+        <p>Loading healthcare data...</p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/d3.min.js"></script>
+    <script>
+        if (typeof d3 === 'undefined') {
+            console.error('D3 failed to load!');
+        } else {
+            console.log('D3 loaded successfully, version:', d3.version);
+        }
+    </script>
+    <!-- ArcGIS loaded async to not block page -->
+    <script async src="https://js.arcgis.com/4.28/"></script>
+    <!-- App scripts: load dependencies before main controller -->
+    <script src="js/dataProcessor.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

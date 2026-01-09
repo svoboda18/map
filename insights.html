@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytical Insights — Healthcare Dashboard</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <a href="index.html" class="nav-link">Dashboard</a>
+    <a href="charts.html" class="nav-link">All Charts</a>
+    <a href="map.html" class="nav-link">Hospital Map</a>
+    <a href="insights.html" class="nav-link active">ML Insights</a>
+    <a href="data.html" class="nav-link">Data Dictionary</a>
+    <a href="about.html" class="nav-link">About</a>
+  </nav>
+
+  <header class="dashboard-header">
+    <div class="header-left">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1>Analytical Insights</h1>
+        <p class="subtitle">Feature importance and model recommendation</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <section class="insights-section">
+      <div class="insights-card">
+        <h3>ML Classification Insights</h3>
+        <div class="insights-content">
+          <div class="insight-item">
+            <h4>Target Variable</h4>
+            <p>Test Results (Normal, Abnormal, Inconclusive)</p>
+          </div>
+          <div class="insight-item">
+            <h4>Key Features</h4>
+            <ul id="keyFeatures">
+              <li>Loading...</li>
+            </ul>
+          </div>
+          <div class="insight-item">
+            <h4>Feature Importance (Estimated)</h4>
+            <div id="featureImportanceChart"></div>
+          </div>
+          <div class="insight-item">
+            <h4>Recommended Model</h4>
+            <p id="recommendedModel">Loading analysis...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="js/dataProcessor.js"></script>
+  <script>
+    (async function () {
+      const dp = new DataProcessor();
+      let data = await dp.loadCSV('data/healthcare_dataset_trunc.csv');
+      
+      const rows = dp.processedData;
+
+      function H(counts) {
+        const total = d3.sum(Object.values(counts));
+        return Object.values(counts).reduce((acc, c) => {
+          if (c === 0) return acc;
+          const p = c / total;
+          return acc - p * Math.log2(p);
+        }, 0);
+      }
+
+      const targetKey = 'testResults';
+      const features = [
+        'age', 'ageGroup', 'gender', 'bloodType',
+        'medicalCondition', 'medication', 'admissionType',
+        'insuranceProvider', 'hospital', 'lengthOfStay', 'billingAmount'
+      ];
+
+      const targetCounts = {};
+      rows.forEach(r => { targetCounts[r[targetKey]] = (targetCounts[r[targetKey]] || 0) + 1; });
+      const baseEntropy = H(targetCounts);
+
+      const importance = features.map(fk => {
+        const buckets = {};
+        rows.forEach(r => {
+          let key = r[fk];
+          if (key == null) key = 'Unknown';
+          if (typeof key === 'number') {
+            const v = key;
+            const min = d3.min(rows, x => x[fk] || 0), max = d3.max(rows, x => x[fk] || 0);
+            const width = Math.max(1, (max - min) / 5);
+            const bin = isFinite(v) ? Math.floor((v - min) / width) : 0;
+            key = `bin_${Math.max(0, Math.min(4, bin))}`;
+          }
+          buckets[key] = buckets[key] || {};
+          const t = r[targetKey];
+          buckets[key][t] = (buckets[key][t] || 0) + 1;
+        });
+        const total = rows.length;
+        const condH = Object.values(buckets).reduce((acc, counts) => {
+          const subset = d3.sum(Object.values(counts));
+          return acc + (subset / total) * H(counts);
+        }, 0);
+        return { feature: fk, score: Math.max(0, baseEntropy - condH) };
+      }).sort((a, b) => b.score - a.score);
+
+      const top = importance.slice(0, 6);
+
+      const list = document.getElementById('keyFeatures');
+      list.innerHTML = '';
+      top.forEach(f => {
+        const li = document.createElement('li');
+        li.textContent = `${f.feature} — score: ${f.score.toFixed(3)}`;
+        list.appendChild(li);
+      });
+
+      const container = d3.select('#featureImportanceChart');
+      container.selectAll('*').remove();
+      const margin = { top: 20, right: 20, bottom: 40, left: 120 };
+      const width = (container.node().clientWidth || 600) - margin.left - margin.right;
+      const height = 220 - margin.top - margin.bottom;
+      const svg = container.append('svg')
+        .attr('width', width + margin.left + margin.right)
+        .attr('height', height + margin.top + margin.bottom);
+      const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+      const x = d3.scaleLinear().domain([0, d3.max(top, d => d.score)]).nice().range([0, width]);
+      const y = d3.scaleBand().domain(top.map(d => d.feature)).range([0, height]).padding(0.2);
+      g.selectAll('rect').data(top).enter().append('rect')
+        .attr('x', 0).attr('y', d => y(d.feature))
+        .attr('height', y.bandwidth()).attr('width', d => x(d.score)).attr('fill', '#2563eb');
+      g.selectAll('text.label').data(top).enter().append('text')
+        .attr('class', 'label').attr('x', -8).attr('y', d => y(d.feature) + y.bandwidth() / 2)
+        .attr('text-anchor', 'end').attr('alignment-baseline', 'middle').text(d => d.feature);
+      g.append('g').attr('transform', `translate(0, ${height})`).call(d3.axisBottom(x).ticks(5));
+
+      document.getElementById('recommendedModel').textContent = 'Recommended: Random Forest. Handles mixed data types and multi-class targets. Consider XGBoost with careful tuning.';
+    })();
+  </script>
+</body>
+</html>
